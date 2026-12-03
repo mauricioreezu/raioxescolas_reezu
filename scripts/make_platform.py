@@ -5,6 +5,8 @@ O template já é multi-estado. Este script só:
   divididos em quadrados de 0,4 grau; os quadrados com mais de 1 MB (capital) viram quadrados de 0,1 grau
   (data/{UF}_s/b_i_j.json e s_i_j.json). A página baixa só os quadrados em volta da escola;
 - injeta a lista de estados (__STATES__);
+- junta aos dados de cada estado os nascidos vivos por município (dados/nascidos_vivos.csv, 2010 em diante)
+  e as matrículas por série das escolas (dados/series_privadas_BR.parquet, dois últimos anos);
 - embute os logotipos oficiais de assets/ (__LOGO_DARK__, __LOGO_LIGHT__) como data URI, sem alterar o desenho.
 """
 import json, os, glob, base64, re, math, shutil, collections
@@ -16,11 +18,29 @@ SUB = 0.1         # quadrado menor, para os quadrados base acima de SUB_MB
 SUB_MB = 1.0
 os.makedirs(P + '/data', exist_ok=True)
 
+# nascidos vivos por município, 2010 em diante; matrículas por série, dois últimos anos dos microdados
+NASC, SER, SER_ANOS = {}, {}, []
+if os.path.exists('dados/nascidos_vivos.csv'):
+    import pandas as pd
+    _n = pd.read_csv('dados/nascidos_vivos.csv'); _n = _n[_n.ano >= 2010]
+    ANOS_N = list(range(2010, int(_n.ano.max()) + 1))
+    for m, g in _n.groupby('mun'):
+        v = dict(zip(g.ano, g.n)); NASC[str(m)] = [int(v.get(a, -1)) for a in ANOS_N]
+if os.path.exists('dados/series_privadas_BR.parquet'):
+    import pandas as pd
+    _s = pd.read_parquet('dados/series_privadas_BR.parquet'); SER_ANOS = sorted(_s.ANO.unique())[-2:]
+    _s = _s[_s.ANO.isin(SER_ANOS)]; _c = [c for c in _s.columns if c not in ('CO_ENTIDADE', 'ANO')]
+    for (code, ano), r in zip(zip(_s.CO_ENTIDADE, _s.ANO), _s[_c].values.tolist()):
+        SER.setdefault(code, [None, None])[SER_ANOS.index(ano)] = r
+
 states = []
 for d in sorted(glob.glob('uf/*/meta.json')):
     m = json.load(open(d)); uf = m['uf']; D = os.path.dirname(d)
     S = json.load(open(D + '/setores.json')); E = json.load(open(D + '/escolas.json'))
-    json.dump({'muns': S['muns'], 'e': E}, open(f'{P}/data/{uf}_esc.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+    extra = {}
+    if NASC: extra['nasc'] = {'anos': ANOS_N, 'm': {k: NASC[k] for k in S['muns'] if k in NASC}}
+    if SER: extra['ser'] = {'anos': [int(a) for a in SER_ANOS], 'e': {e[0]: SER[e[0]] for e in E if e[0] in SER and e[7][-1] > 0}}
+    json.dump({'muns': S['muns'], 'e': E, **extra}, open(f'{P}/data/{uf}_esc.json', 'w'), separators=(',', ':'), ensure_ascii=False)
     st = {'uf': uf, 'nome': m['nome'], 'bbox': m['bbox'], 'n': m['n']}
     full = f'{P}/data/{uf}_setores.json'; tdir = f'{P}/data/{uf}_s'
     if os.path.exists(tdir): shutil.rmtree(tdir)
