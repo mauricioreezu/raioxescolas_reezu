@@ -413,7 +413,7 @@ async function loadView(c,R){const S=STATES.find(s=>s.uf===c.uf),uf=c.uf;
 let SS=[],active=[];
 
 const st={focus:'fam',ms:'size',mq:'',center:null,R:3,layer:'opp',seg:'all',rmin:2*SM,sel:null,selS:null,sk:'tot',sd:-1,flt:'all'};
-let TOPB=[],MKT=0,LABELED=[],IN=[],COMP=[],VIEW=[],NEAR=[],OPP={segs:[0,1,2,3],brk:[],max:1,pbar:1},GROW=[];
+let BAIR={},TOPB=[],MKT=0,LABELED=[],IN=[],COMP=[],VIEW=[],NEAR=[],OPP={segs:[0,1,2,3],brk:[],max:1,pbar:1},GROW=[];
 
 /* ---------- busca ---------- */
 const q=document.getElementById('q'),sugg=document.getElementById('sugg');let sIdx=-1,sList=[];
@@ -469,6 +469,8 @@ function computeOpp(){
   computeGrow();
 }
 function computeGrow(){
+  /* soma de todos os setores de cada bairro dentro do raio (para o quadro do setor) */
+  BAIR={};IN.forEach(s=>{if(!s.b)return;const o=BAIR[s.m+'|'+s.b]=BAIR[s.m+'|'+s.b]||{D:0,Dq:0,n:0,nq:0};o.D+=s.D;o.Dq+=s.Dq;o.n++;if(s.Dq>0)o.nq++});
   const g={};IN.forEach(s=>{if(!s.b||s.nd)return;const k=s.m+'|'+s.b;const o=g[k]=g[k]||{b:s.b,m:s.m,raw:0,D:0,Dq:0,rw:0,dw:0,x:0,y:0,w:0,best:null,n:0,nx:0};o.n++;o.nx+=s.bx?1:0;
     o.raw+=s.raw;o.D+=s.D;o.Dq+=s.Dq;if(s.r){o.rw+=s.r*s.d;o.dw+=s.d}const w=s.D+1;o.x+=s.x*w;o.y+=s.y*w;o.w+=w;if(!o.best||s.raw>o.best.raw)o.best=s});
   TOPB=Object.values(g).filter(o=>o.raw>0).sort((a,b)=>b.raw-a.raw).slice(0,5);GROW=TOPB.slice(0,3);
@@ -621,7 +623,11 @@ const short=(n,k)=>{n=clean(n);return n.length>k?n.slice(0,k-1).trim()+'…':n};
 function place(e,h){tip.innerHTML=h;tip.hidden=false;const b=mapEl.getBoundingClientRect(),th=tip.offsetHeight;let x=e.clientX-b.left+14,y=e.clientY-b.top+14;if(x+270>b.width)x-=290;if(y+th>b.height)y-=th+24;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}
 function hide(){tip.hidden=true}
 const segLabel=()=>st.seg==='all'?ageTxt(OPP.segs):'crianças na idade do '+SEGN[+st.seg];
-function tipS(e,s){place(e,`<b>${esc(s.b||MUN[s.m])}</b>${s.bx?' <span style="opacity:.75">(nome aproximado)</span>':''}<br>${st.layer==='opp'?(s.idx==null?'Sem dado de renda':'Índice '+fmt(s.idx)+' · '+BANDN[s.band])+'<br>':''}${fmt(s.D)} ${segLabel()}<br>${s.r?'Renda média '+brl(s.r):'Renda sob sigilo do IBGE'}<br>${s.near.length} concorrente${s.near.length===1?'':'s'} a menos de 1 km${s.km>st.R?'<br>Fora do raio':''}<br><span style="opacity:.8">Clique para ver detalhes</span>`)}
+function tipS(e,s){const B=s.b&&BAIR[s.m+'|'+s.b],SL='style="opacity:.75"';
+  const bairro=B?`<b>Bairro ${esc(s.b)}</b>${s.bx?` <span ${SL}>(nome aproximado)</span>`:''}<br>${fmt(B.Dq)} ${segLabel()} com perfil<br><span ${SL}>de ${fmt(B.D)} no bairro, em ${B.n} setor${B.n===1?'':'es'} dentro do raio</span>`
+    :`<b>${esc(s.b||MUN[s.m])}</b>${s.bx?` <span ${SL}>(nome aproximado)</span>`:''}${s.km>st.R?`<br><span ${SL}>Fora do raio</span>`:''}`;
+  const rq=s.r?(s.r>=st.rmin?'acima do mínimo, conta no índice':'abaixo do mínimo, não conta'):'';
+  place(e,`${bairro}<div style="border-top:1px solid #DCE3EE;margin:8px 0 6px"></div><b style="font-size:13px">Este setor</b> <span style="opacity:.75;font-size:13px">(alguns quarteirões)</span><br>${st.layer==='opp'?(s.idx==null?'Sem dado de renda':'Índice '+fmt(s.idx)+' · '+BANDN[s.band])+'<br>':''}${fmt(s.D)} ${segLabel()} (todas as rendas)<br>${s.r?'Renda média '+brl(s.r)+`<br><span ${SL}>${rq}</span>`:'Renda sob sigilo do IBGE'}<br>${s.near.length} concorrente${s.near.length===1?'':'s'} a menos de 1 km<br><span style="opacity:.8">Clique para ver detalhes</span>`)}
 const gmaps=c=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(clean(c.nome)+' '+(c.mn||'')+' '+(c.uf||''));
 function trendBlock(c){const k=moveK(c),b=base22(c),col=k==='gain'?'#1B7A4B':k==='loss'?'#B8231F':'#4A5872';
   if(b<=0)return `<div class="tv" style="color:#1B7A4B">▲ ${dTxt(c)} alunos <small>escola nova</small></div>`;
@@ -691,7 +697,7 @@ function renderSCard(){const box=document.getElementById('scard'),s=st.selS;
   const bd=s.band==null?'':`<span class="bd" style="background:${HB[s.band]};color:${s.band>=3?'#FFFFFF':css('--navy')};${s.band===0?'outline:1px solid #DCE3EE':''}">${BANDN[s.band]}</span><div class="bx">${bx}</div>`;
   const segs=[0,1,2,3].map(i=>`<dt>${SEGN[i]}${OPP.segs.includes(i)?'':' <span style="font-size:12px">(fora da conta)</span>'}</dt><dd>${fmt(s.seg[i])}</dd>`).join('');
   const nl=s.near.slice(0,4).map(x=>`<li><span>${esc(x.c.nome)}${posTag(x.c)}</span><span>${fmt(x.c.tot)} alunos · ${Math.round(x.d*1000/10)*10} m</span></li>`).join('');
-  box.innerHTML=`<div class="hd"><div><span class="lab">Setor censitário${s.km>st.R?' · fora do raio':''}</span><h3 style="margin-top:6px">${esc(s.b||'Sem nome de bairro')}</h3><div class="muted" style="font-size:13.5px">${esc(MUN[s.m]||'')}${s.bx?' · nome aproximado, pelo bairro da escola mais próxima':''}</div>${bd}</div>
+  box.innerHTML=`<div class="hd"><div><span class="lab">Setor censitário${s.km>st.R?' · fora do raio':''}</span><h3 style="margin-top:6px">${esc(s.b||'Sem nome de bairro')}</h3><div class="muted" style="font-size:13.5px">${esc(MUN[s.m]||'')}${s.bx?' · nome aproximado, pelo bairro da escola mais próxima':''}</div>${(B=>B?`<p style="font-size:14px;margin:8px 0 0"><b>Bairro inteiro, dentro do raio:</b> ${fmt(B.Dq)} ${segLabel()} com perfil, de ${fmt(B.D)} no total, em ${B.n} setor${B.n===1?'':'es'}. Os números abaixo são só deste setor (alguns quarteirões).</p>`:'')(s.b&&BAIR[s.m+'|'+s.b])}${bd}</div>
     <div class="ix">${s.idx==null?'—':fmt(s.idx)}<small>índice de 0 a 100</small></div></div>
     <dl class="kv">${segs}<dt>Renda média do responsável</dt><dd>${s.r?brl(s.r)+' ('+(s.r/SM).toLocaleString('pt-BR',{maximumFractionDigits:1})+' SM)':'sob sigilo do IBGE'}</dd><dt>Domicílios</dt><dd>${fmt(s.d)}</dd></dl>
     <div><span class="lab">Escolas concorrentes a menos de 1 km: ${s.near.length}</span>${nl?`<ul style="margin-top:8px">${nl}</ul>`:'<p class="muted" style="font-size:13.5px;margin-top:6px">Nenhuma escola privada regular a menos de 1 km.</p>'}${s.near.length>4?`<p class="muted" style="font-size:13px;margin-top:4px">e mais ${s.near.length-4}.</p>`:''}</div>
