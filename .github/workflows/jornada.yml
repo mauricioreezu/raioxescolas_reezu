@@ -1,0 +1,65 @@
+# Leva cada atualização do Raio-X para o Reezu Jornada.
+# A cada push neste repositório (página, dados ou scripts), gera a plataforma, monta a cópia do Jornada
+# (scripts/publicar_jornada.py) e envia para a branch main do reezu-jornada, que a Hostinger publica.
+#
+# Precisa do segredo JORNADA_TOKEN neste repositório: um token do GitHub (fine-grained) com acesso
+# "Contents: Read and write" só ao repositório mauricioreezu/reezu-jornada. Sem ele, o passo de envio é pulado.
+name: Atualizar o Raio-X no Jornada
+
+on:
+  push:
+    branches: [main, reezu-marca-mapa-oportunidade]
+    paths: ['template/**', 'uf/**', 'dados/**', 'scripts/**', 'assets/**', '.github/workflows/jornada.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: jornada
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gerar a plataforma
+        run: |
+          pip install --quiet pandas pyarrow
+          python scripts/make_platform.py
+
+      - name: Conferir o token do Jornada
+        id: tok
+        env:
+          T: ${{ secrets.JORNADA_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then
+            echo "::warning::Segredo JORNADA_TOKEN não configurado: o Jornada não foi atualizado."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == '1'
+        with:
+          repository: mauricioreezu/reezu-jornada
+          ref: main
+          token: ${{ secrets.JORNADA_TOKEN }}
+          path: jornada
+
+      - name: Montar a cópia do Jornada e enviar
+        if: steps.tok.outputs.ok == '1'
+        run: |
+          python scripts/publicar_jornada.py jornada
+          cd jornada
+          git add app/Paginas/raiox.html dados/raiox
+          if git diff --cached --quiet; then echo "Jornada já está atualizado."; exit 0; fi
+          git config user.name "Raio-X Reezu (automático)"
+          git config user.email "raiox-bot@users.noreply.github.com"
+          git commit -q -m "Raio-X atualizado a partir do raioxescolas_reezu (${GITHUB_SHA::7})"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*10)); done
+          exit 1

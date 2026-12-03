@@ -20,6 +20,7 @@ Hoje ela tem Ceará, Amazonas e São Paulo. Cada estado novo precisa da malha de
 | `scripts/geocode_enderecos.py` | Localiza pelo endereço (OpenStreetMap) as escolas que o Catálogo traz sem coordenada, conferindo com o CEP. Grava `dados/geocode_enderecos.csv`, que o `build_uf.py` lê. |
 | `scripts/series_inep.py` | Lê os microdados do Censo Escolar do INEP (.zip) e grava `dados/series_privadas_BR.parquet`: alunos por série (Creche, Pré, 1º ao 9º ano, 1ª a 3ª série) de cada escola privada. A página usa os dois últimos anos para a seção "Alunos por série" (passagem de uma série para a seguinte, comparada com o mercado do raio). |
 | `scripts/nascidos_sidra.py` | Baixa do SIDRA/IBGE (tabela 2609, Registro Civil) os nascidos vivos por município e grava `dados/nascidos_vivos.csv`. A página usa na seção "Demanda futura": quantas crianças vão chegar à idade de entrada de cada segmento, comparadas com as que entraram em 2025. |
+| `scripts/publicar_jornada.py` | Monta a cópia do Raio-X que roda dentro do Reezu Jornada (página com os marcadores do Jornada e dados compactados). Roda sozinho pelo GitHub (`.github/workflows/jornada.yml`) a cada push. |
 | `scripts/nomear_bairros.py` | Dá nome aos setores que a malha do IBGE traz sem bairro (ex.: Cotia, Sorocaba), usando o bairro da escola privada mais próxima, do mesmo município e a até 1,5 km. O nome fica marcado como aproximado. O `build_uf.py` chama este script no fim. |
 | `uf/` | Estados já processados (CE, AM, SP, RJ). |
 | `dados/` | Bases: Censo Escolar de todas as escolas privadas do Brasil de 2019 a 2025 (`.parquet`), Catálogo de Escolas do INEP do Norte e Nordeste (latitude e longitude) e as coordenadas corrigidas à mão (`geocode_google.csv`). |
@@ -82,3 +83,16 @@ Calculado no navegador para cada setor, a partir dos dados que já estão em `pl
 - Hospedar com login (por exemplo Vercel ou Netlify com autenticação, ou o servidor da Hostinger).
 - Exportar o Raio-X de uma escola em PDF.
 - Integrar a Biblioteca de Anúncios da Meta pela API oficial.
+
+## Ligação com o Reezu Jornada
+
+O ambiente **Mercado** do Jornada mostra este Raio-X, restrito ao estado de cada escola e já aberto nela pelo código INEP.
+A cópia do Jornada é gerada daqui, nunca editada lá:
+
+1. Toda alteração entra neste repositório (template, dados ou scripts) e é enviada com `git push`.
+2. O GitHub roda `.github/workflows/jornada.yml`: gera a plataforma, roda `scripts/publicar_jornada.py` e envia
+   `app/Paginas/raiox.html` e `dados/raiox/` para a branch `main` do `reezu-jornada`, que a Hostinger publica.
+3. Para funcionar, o repositório precisa do segredo `JORNADA_TOKEN` (Settings → Secrets and variables → Actions):
+   um token fine-grained do GitHub com **Contents: Read and write** só no `mauricioreezu/reezu-jornada`.
+
+Para gerar à mão: `python3 scripts/make_platform.py && python3 scripts/publicar_jornada.py ../reezu-jornada`.

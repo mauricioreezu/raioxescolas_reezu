@@ -118,7 +118,7 @@ input[type=range]{width:230px;max-width:100%;accent-color:var(--steel)}
 .legend p{font-weight:500}
 
 .scard{background:var(--white);border-top:1px solid var(--rule);padding:16px 18px;display:grid;gap:12px;color:var(--navy)}
-.scard[hidden]{display:none}
+.scard[hidden],[hidden]{display:none!important}
 .scard .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .scard .ix{font-family:var(--title);font-weight:700;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;text-align:right}
 .scard .ix small{display:block;font-family:var(--text);font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
@@ -475,7 +475,11 @@ let BAIR={},TOPB=[],MKT=0,LABELED=[],IN=[],COMP=[],VIEW=[],NEAR=[],OPP={segs:[0,
 /* ---------- busca ---------- */
 const q=document.getElementById('q'),sugg=document.getElementById('sugg');let sIdx=-1,sList=[];
 q.addEventListener('input',()=>{const t=norm(q.value).trim();if(t.length<2){closeS();return}
-  const toks=t.split(/\s+/);sList=active.filter(e=>toks.every(k=>e.key.includes(k))).sort((a,b)=>b.tot-a.tot).slice(0,10);
+  /* palavras genéricas (colégio, instituto...) não precisam bater: o INEP grava o nome em outra ordem ou sem elas */
+  const STOP=new Set(['colegio','escola','instituto','centro','educacional','educacao','ensino','de','da','do','das','dos','e','o','a','unidade','matriz','sede']);
+  const toks=t.split(/\s+/);let req=toks.filter(k=>k.length>1&&!STOP.has(k));if(!req.length)req=toks;
+  const sc=e=>toks.filter(k=>e.key.includes(k)).length;
+  sList=active.filter(e=>req.every(k=>e.key.includes(k))).sort((a,b)=>sc(b)-sc(a)||b.tot-a.tot).slice(0,10);
   sIdx=-1;if(!sList.length){sugg.innerHTML=`<div class="none">Nenhuma escola privada encontrada com esse termo. Confira a grafia ou use a coordenada do Google Maps.</div>`}
   else sugg.innerHTML=sList.map((e,i)=>`<button type="button" role="option" id="o${i}" data-c="${e.code}" aria-selected="false"><span class="n">${esc(e.nome)}</span><span class="m">${esc(e.mn)}${e.bairro?', '+esc(e.bairro):''}, ${e.uf}</span><span class="t">${e.tot?fmt(e.tot)+' alunos':'sem alunos em 2025'}</span></button>`).join('');
   sugg.hidden=false;q.setAttribute('aria-expanded','true')});
