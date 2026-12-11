@@ -7,7 +7,7 @@ Plataforma da Reezu de análise de mercado escolar. Para qualquer escola privada
 - as crianças por faixa de idade e a renda média no raio;
 - um mapa de calor de oportunidade por setor censitário do IBGE e os 3 bairros com mais oportunidade ("Onde crescer").
 
-Hoje ela tem Ceará, Amazonas e São Paulo. Cada estado novo precisa da malha de setores censitários do IBGE daquele estado (arquivo .gpkg).
+Hoje ela tem Amazonas, Ceará, Pará, Paraíba, Rio de Janeiro e São Paulo. Cada estado novo precisa da malha de setores censitários do IBGE daquele estado (arquivo .gpkg).
 
 ## Estrutura
 

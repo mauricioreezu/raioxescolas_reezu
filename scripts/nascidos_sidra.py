@@ -1,6 +1,6 @@
 """Nascidos vivos por município (IBGE, Estatísticas do Registro Civil, tabela 2609 do SIDRA).
 
-Uso:  python3 scripts/nascidos_sidra.py CE AM SP RJ PA     (sem argumento: todos os estados em uf/)
+Uso:  python3 scripts/nascidos_sidra.py AM CE PA PB RJ SP     (sem argumento: todos os estados em uf/)
 Grava dados/nascidos_vivos.csv (mun,ano,n): nascidos vivos registrados no ano, pelo município de residência da mãe.
 Rodar de novo substitui os estados pedidos.
 Obs.: é o registro em cartório. No Norte há algum sub-registro (nascimentos registrados com atraso ou não registrados),
