@@ -54,6 +54,8 @@ gend=gend.dropna(subset=['lat','lon']).drop_duplicates('code',keep='last').set_i
 if len(gend):
     _dup=gend[gend.nivel=='endereco'].duplicated(subset=['lat','lon'],keep=False)
     gend.loc[_dup[_dup].index,'nivel']='rua'
+# nome pelo qual a escola é conhecida, bairro e endereço quando o INEP não traz (dados/escolas_complemento.csv, conferido à mão)
+comp=pd.read_csv('dados/escolas_complemento.csv',dtype=str).set_index('code') if os.path.exists('dados/escolas_complemento.csv') else pd.DataFrame()
 yrs=[str(y) for y in range(2019,2026)]; out=[]; fc={}; nfora=0
 for code,g in h.groupby('CO_ENTIDADE'):
     last=g.iloc[-1]; mun=int(last.CO_MUNICIPIO)
@@ -82,8 +84,14 @@ for code,g in h.groupby('CO_ENTIDADE'):
         nb=norm(bairro)
         if (mun,nb) in bc.index: b=bc.loc[(mun,nb)]; lat,lon,f=b.y,b.x,'b'
         elif mun in mc.index: m=mc.loc[mun]; lat,lon,f=m.y,m.x,'m'
+    nome=last.NO_ENTIDADE.title()
+    if code in comp.index:
+        c=comp.loc[code]
+        if isinstance(c.nome_conhecido,str) and c.nome_conhecido: nome=f'{c.nome_conhecido} ({nome})'
+        if isinstance(c.bairro,str) and c.bairro and not bairro: bairro=c.bairro
+        if isinstance(c.endereco,str) and c.endereco and not end: end=c.endereco
     fc[f]=fc.get(f,0)+1
-    out.append([code,last.NO_ENTIDADE.title(),mun,bairro.title() if isinstance(bairro,str) else '',round(float(lat),5) if pd.notna(lat) else None,round(float(lon),5) if pd.notna(lon) else None,f,serie,seg,(end or '').strip()])
+    out.append([code,nome,mun,bairro.title() if isinstance(bairro,str) else '',round(float(lat),5) if pd.notna(lat) else None,round(float(lon),5) if pd.notna(lon) else None,f,serie,seg,(end or '').strip()])
 json.dump(out,open(f'{OUT}/escolas.json','w'),separators=(',',':'),ensure_ascii=False)
 act=[o for o in out if o[7][-1]>0]
 top=max(act,key=lambda o:o[7][-1])

@@ -65,6 +65,7 @@ O `build_uf.py` lê todos os arquivos `dados/catalogo_privadas_*.csv` (Catálogo
   - Médio: 60% de 15–19 anos.
 - **Escolas sem coordenada no Catálogo:** primeiro são localizadas pelo endereço (OpenStreetMap), aceitando só resultados a menos de 2 km do centro do CEP de 5 dígitos (mediana das escolas do Catálogo com coordenada naquele CEP). Quando o OpenStreetMap acha a rua mas não o número, a escola fica num ponto da rua e é marcada como aproximada. Resultado a mais de 1,5 km da área do bairro da própria escola é descartado (rua de mesmo nome em outro bairro). Sem isso, vão para o centro do CEP, ou do bairro ponderado pela população, ou do município. O mapa marca essas três últimas como posição aproximada (≈).
 - **Cores:** a interface usa só as cores da marca. Exceções: o mapa de oportunidade (escala quente) e a queda de alunos de concorrentes na tabela de concorrência (vermelho #B8231F).
+- **Nome conhecido e endereço faltando:** quando a escola é conhecida por um nome diferente do registro no INEP (ex.: Colégio New Way, registrado como "Centro de Educação MDW"), ou o INEP não traz o endereço, o complemento vai em `dados/escolas_complemento.csv` (code, nome_conhecido, bairro, endereco, fonte_info). A página mostra "Nome conhecido (nome no INEP)" e a busca acha pelos dois.
 - **Avaliações do Google Maps:** não entram nos arquivos, por causa dos termos de uso do Google.
 
 ## Índice de oportunidade (camada padrão do mapa)
